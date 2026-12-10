@@ -38,13 +38,72 @@ The initial demonstration workflow focuses on customer feedback:
 
 *The technology stack and hosting choices may be adjusted during development.*
 
-## Project Status
+## Prerequisites
 
-ORBIT is currently under development. The initial goal is to build a working platform where users can create, save, validate, execute, and monitor multi-step workflows.
+- Git
+- Python 3.12+ (developed on 3.14)
+- Node.js (LTS) and npm
+
+## Local Setup
+
+### 1. Clone
+
+```bash
+git clone https://github.com/mee06xhi/orbit.git
+cd orbit
+```
+
+### 2. Backend
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows Git Bash: source .venv/Scripts/activate
+                                   # Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload
+```
+
+Check it works: open http://127.0.0.1:8000/health (should show
+`{"status":"ok"}`) and http://127.0.0.1:8000/docs for the API docs.
+
+### 3. Frontend (in a second terminal)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+## Configuration
+
+Copy `.env.example` to `.env` and fill in values.
+
+- `.env.example` is committed (placeholders only). `.env` is never committed.
+- Variables prefixed `VITE_` are bundled into the browser, so never put secrets in them.
 
 ## Project Structure
 
-The repository structure may evolve as development progresses. Project documentation is maintained alongside the source code.
+```
+backend/    FastAPI app and tests
+frontend/   React + TypeScript app
+infra/      Docker and deployment files (later phases)
+docs/       Requirements and architecture diagrams
+```
+
+## Documentation
+
+- [Requirements and scope](docs/requirements.md)
+- [Architecture diagrams](docs/architecture/overview.md)
+
+## Project Status
+
+**Phase 0 complete (setup).** Phase 1 (backend and database) is next.
+The backend exposes a health endpoint and the frontend is the Vite starter;
+workflow features are not built yet.
+
 
 ## Future Enhancements
 
