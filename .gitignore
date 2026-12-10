@@ -16,7 +16,7 @@ dist/
 # OS / editor
 .DS_Store
 .vscode/*
-!.vscode/extensions.json.sf/
+!.vscode/extensions.json
 
 # Tool-generated
 .sf/
