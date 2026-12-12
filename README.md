@@ -161,7 +161,14 @@ docs/       Requirements and architecture diagrams
 
 - Docker is not set up yet (planned before Phase 8).
 - CORS has been checked with curl only; it will be confirmed from the real frontend in Phase 2.
-- No token refresh or email verification.
+- No token refresh (sessions last 30 minutes) and no email verification
+  (any well-formed email can register). Both are deliberately out of scope
+  for the portfolio demo.
+- Fresh-clone verification on Windows used SQLAlchemy 2.0.59, not the pinned
+  2.1.10: Windows Application Control blocked 2.1's compiled extension in a
+  fresh venv. Verified: setup steps, migration on an empty database, 36 tests.
+  Not verified: installing the exact pinned versions. To be verified in CI on
+  Linux (Phase 8).
 
 ## Future Enhancements
 
