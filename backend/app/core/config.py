@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     secret_key: SecretStr
     cors_origins: str = "http://localhost:5173"
 
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+
     db_host: str = "localhost"
     db_port: int = 3306
     db_name: str
