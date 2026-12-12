@@ -1,4 +1,4 @@
-# ORBIT — AI Agent Workflow Orchestration Platform
+# ORBIT: AI Agent Workflow Orchestration Platform
 
 ORBIT is a visual platform for creating and running workflows that combine AI agents with regular processing steps.
 
@@ -31,17 +31,31 @@ The initial demonstration workflow focuses on customer feedback:
 | Frontend | React, TypeScript, React Flow, Tailwind CSS |
 | Backend | Python, FastAPI |
 | Data validation | Pydantic |
-| Database access | SQLAlchemy |
+| Database access | SQLAlchemy, Alembic |
 | Background processing | Celery, Redis |
 | Database | MySQL-compatible database |
 | Development | Docker Compose, GitHub Actions |
 
 *The technology stack and hosting choices may be adjusted during development.*
 
+## Project Status
+
+| Phase | Status |
+|---|---|
+| 0. Setup and requirements | ✅ Complete |
+| 1. Backend foundation and database | ✅ Complete |
+| 2. Frontend and visual editor | Not started |
+| 3 to 9 | Not started |
+
+Phase 1 delivers a tested backend: registration, login (JWT), and
+create/read/update/delete of your own workflows, persisted in MySQL.
+The frontend is still the Vite starter.
+
 ## Prerequisites
 
 - Git
 - Python 3.12+ (developed on 3.14)
+- MySQL 8.0 Community Edition
 - Node.js (LTS) and npm
 
 ## Local Setup
@@ -53,7 +67,27 @@ git clone https://github.com/mee06xhi/orbit.git
 cd orbit
 ```
 
-### 2. Backend
+### 2. Create the databases (once, as MySQL root)
+
+```sql
+CREATE DATABASE orbit CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE orbit_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'orbit_user'@'localhost' IDENTIFIED BY 'your-password';
+GRANT ALL PRIVILEGES ON orbit.* TO 'orbit_user'@'localhost';
+GRANT ALL PRIVILEGES ON orbit_test.* TO 'orbit_user'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+### 3. Configure
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` (repo root): set `DB_PASSWORD` and generate a `SECRET_KEY` with
+`python -c "import secrets; print(secrets.token_hex(32))"`.
+
+### 4. Backend
 
 ```bash
 cd backend
@@ -61,13 +95,25 @@ python -m venv .venv
 source .venv/bin/activate          # Windows Git Bash: source .venv/Scripts/activate
                                    # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+python -m alembic upgrade head     # creates the tables
 python -m uvicorn app.main:app --reload
 ```
 
-Check it works: open http://127.0.0.1:8000/health (should show
-`{"status":"ok"}`) and http://127.0.0.1:8000/docs for the API docs.
+Run backend commands from `backend/`. Check it works: open
+http://127.0.0.1:8000/health, http://127.0.0.1:8000/health/db
+(database connected) and http://127.0.0.1:8000/docs for the API docs.
 
-### 3. Frontend (in a second terminal)
+### 5. Tests
+
+```bash
+cd backend
+python -m pytest -v
+```
+
+Tests use the separate `orbit_test` database and refuse to run against any
+database whose name does not end in `_test`.
+
+### 6. Frontend (in a second terminal)
 
 ```bash
 cd frontend
@@ -76,6 +122,19 @@ npm run dev
 ```
 
 Open http://localhost:5173.
+
+## API (Phase 1)
+
+| Method and route | Auth | Purpose |
+|---|---|---|
+| GET /health, /health/db | no | App and database health |
+| POST /auth/register | no | Create an account |
+| POST /auth/login | no | Returns a JWT (30 minutes) |
+| GET /me | yes | Current user |
+| GET, POST /workflows | yes | List (paginated) and create your workflows |
+| GET, PUT, DELETE /workflows/{id} | yes | Another user's workflow returns 404 |
+
+All errors use one shape: `{"error": {"code": ..., "message": ..., "details": [...]}}`.
 
 ## Configuration
 
@@ -87,7 +146,7 @@ Copy `.env.example` to `.env` and fill in values.
 ## Project Structure
 
 ```
-backend/    FastAPI app and tests
+backend/    FastAPI app, Alembic migrations, tests
 frontend/   React + TypeScript app
 infra/      Docker and deployment files (later phases)
 docs/       Requirements and architecture diagrams
@@ -98,12 +157,11 @@ docs/       Requirements and architecture diagrams
 - [Requirements and scope](docs/requirements.md)
 - [Architecture diagrams](docs/architecture/overview.md)
 
-## Project Status
+## Known Limitations
 
-**Phase 0 complete (setup).** Phase 1 (backend and database) is next.
-The backend exposes a health endpoint and the frontend is the Vite starter;
-workflow features are not built yet.
-
+- Docker is not set up yet (planned before Phase 8).
+- CORS has been checked with curl only; it will be confirmed from the real frontend in Phase 2.
+- No token refresh or email verification.
 
 ## Future Enhancements
 
@@ -117,5 +175,3 @@ workflow features are not built yet.
 ## Scope and Limitations
 
 The initial version focuses on controlled workflow execution. It is not intended to be an unrestricted autonomous agent platform. Arbitrary user-provided code execution and large-scale enterprise features are outside the initial scope.
-
-
