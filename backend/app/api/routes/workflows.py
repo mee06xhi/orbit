@@ -54,3 +54,44 @@ def list_workflows(
         .limit(limit)
     )
     return list(db.scalars(stmt))
+
+@router.get("/{workflow_id}", response_model=WorkflowRead)
+def get_workflow(
+    workflow_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Workflow:
+    return get_owned_workflow(workflow_id, db, current_user)
+
+
+@router.put("/{workflow_id}", response_model=WorkflowRead)
+def update_workflow(
+    workflow_id: int,
+    payload: WorkflowUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Workflow:
+    workflow = get_owned_workflow(workflow_id, db, current_user)
+
+    changes = payload.model_dump(exclude_unset=True)
+    if changes.get("name") is None:
+        changes.pop("name", None)  # name is NOT NULL; ignore an explicit null
+
+    for field, value in changes.items():
+        setattr(workflow, field, value)
+
+    db.commit()
+    db.refresh(workflow)
+    return workflow
+
+
+@router.delete("/{workflow_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_workflow(
+    workflow_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    workflow = get_owned_workflow(workflow_id, db, current_user)
+    db.delete(workflow)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
