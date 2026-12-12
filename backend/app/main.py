@@ -1,20 +1,19 @@
-import os
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="ORBIT API")
+from app.api.router import api_router
+from app.core.config import get_settings
 
-origins = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+settings = get_settings()
+
+app = FastAPI(title="ORBIT API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-
-@app.get("/health")
-def health():
-    return {"status": "ok"}
+app.include_router(api_router)
