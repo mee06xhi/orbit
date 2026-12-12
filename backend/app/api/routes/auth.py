@@ -1,12 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
+from app.core.security import (
+    DUMMY_HASH,
+    create_access_token,
+    hash_password,
+    verify_password,
+)
 from app.db.models import User
 from app.db.session import get_db
-from app.schemas.user import UserCreate, UserRead
+from app.schemas.user import Token, UserCreate, UserRead
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -23,10 +29,30 @@ def register(payload: UserCreate, db: Session = Depends(get_db)) -> User:
     try:
         db.commit()
     except IntegrityError:
-        # Two simultaneous requests can both pass the check above;
-        # the database's UNIQUE constraint is the real guard.
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
 
     db.refresh(user)
     return user
+
+
+@router.post("/login", response_model=Token)
+def login(
+    form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)
+) -> Token:
+    # OAuth2 forms call the field "username"; ORBIT puts the email there.
+    user = db.scalar(select(User).where(User.email == form.username.lower()))
+
+    # Always run a hash comparison, even for unknown emails (timing).
+    password_ok = verify_password(
+        form.password, user.password_hash if user else DUMMY_HASH
+    )
+
+    if user is None or not password_ok:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    return Token(access_token=create_access_token(user.id))
